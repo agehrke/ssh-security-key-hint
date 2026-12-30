@@ -65,7 +65,8 @@ static unsafe class WebAuthn
     }
 #pragma warning restore CS0649
 
-    // WEBAUTHN_AUTHENTICATOR_GET_ASSERTION_OPTIONS up to version 8.
+    // WEBAUTHN_AUTHENTICATOR_GET_ASSERTION_OPTIONS up to version 8. On 64-bit Windows, HintCount must be
+    // at offset 144 and Hints at 152.
     struct Options
     {
         public uint Version, TimeoutMs;

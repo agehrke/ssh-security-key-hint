@@ -11,6 +11,7 @@ namespace SecurityKeyHint;
 /// </summary>
 public static unsafe class Provider
 {
+    // SSH_SK_VERSION_MAJOR in sk-api.h. OpenSSH refuses a provider with a different major version.
     const uint ApiVersion = 0x000a0000;
     const uint AlgEcdsa = 0, AlgEd25519 = 1;
     const byte FlagUserVerification = 0x04;
