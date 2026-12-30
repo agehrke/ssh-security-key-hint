@@ -1,0 +1,114 @@
+# ssh-security-key-hint
+
+Stops Windows 11 from asking whether your SSH key is on a phone or a security key.
+
+When you log in with an `ed25519-sk` or `ecdsa-sk` key, Windows can ask you to choose between "iPhone,
+iPad, or Android device" and "Security key" first. This small DLL plugs into OpenSSH and tells Windows
+that you want to use a security key, so you go straight to the touch prompt.
+
+You still touch the key for every login. The DLL only removes the extra question.
+
+## Requirements
+
+- 64-bit Windows 11 with version 8 or later of the Windows WebAuthn API. On older versions the DLL still
+  signs, but Windows keeps asking. `dotnet run tools/chooser-probe.cs -- --version` shows yours.
+- OpenSSH for Windows 9.5 or later. Check with `ssh -V`.
+- An existing `ed25519-sk` or `ecdsa-sk` SSH key.
+
+It has been tested on x64 Windows 11 with an `ed25519-sk` key on a YubiKey. `ecdsa-sk` keys, keys created
+with `verify-required`, ARM64 and Windows 10 are untested.
+
+## Build
+
+There are no prebuilt downloads yet. You need the
+[.NET 10 SDK](https://dotnet.microsoft.com/download) or later, and Visual Studio or its Build Tools with
+the "Desktop development with C++" workload. In PowerShell:
+
+```powershell
+dotnet publish src -c Release -r win-x64
+```
+
+## Install
+
+1. Copy the DLL to a folder that other users of the PC can't write to, such as your `.ssh` folder. In
+   PowerShell, from the repository folder:
+
+   ```powershell
+   Copy-Item src\bin\Release\net10.0\win-x64\publish\SecurityKeyHint.dll $HOME\.ssh
+   ```
+
+2. Try it once, without changing your configuration:
+
+   ```powershell
+   ssh -o IdentityAgent=none -o "SecurityKeyProvider='$HOME\.ssh\SecurityKeyHint.dll'" -i $HOME\.ssh\id_ed25519_sk user@host
+   ```
+
+3. If that works, add it to `%USERPROFILE%\.ssh\config`, with your own user name:
+
+   ```
+   Host *
+       SecurityKeyProvider "C:/Users/you/.ssh/SecurityKeyHint.dll"
+   ```
+
+   Use a full path, because OpenSSH doesn't expand `~` here. To use the DLL for some servers only, put
+   the line under their `Host` block instead.
+
+To update, build again and copy the new DLL over the old one. To uninstall, remove the line from your
+configuration and delete the DLL.
+
+## If Windows still asks
+
+- **The key is loaded in Windows' `ssh-agent`.** The agent ignores this setting. Remove the key with
+  `ssh-add -d <key file>`, or add `IdentityAgent none` to your SSH configuration.
+- **Git uses a different `ssh`.** Git for Windows can come with its own. Point it to the Windows one:
+
+  ```powershell
+  git config --global core.sshCommand C:/Windows/System32/OpenSSH/ssh.exe
+  ```
+
+- **Your Windows version doesn't support the hint.** See [Requirements](#requirements).
+
+## Limitations
+
+- It can't create keys. Use `ssh-keygen` as usual, which doesn't read your SSH configuration and so
+  doesn't use this DLL.
+- Windows still asks when Git signs commits with your SSH key, because Git uses `ssh-keygen` for that.
+  Setting the environment variable `SSH_SK_PROVIDER` to the full path of the DLL should help, if Git uses
+  the `ssh-keygen` that comes with Windows. This is untested. Unset the variable before you create a new
+  security key SSH key.
+- It isn't meant for SSH keys stored on a phone or in Windows Hello, because it steers Windows away from
+  them.
+
+## Security
+
+- The DLL runs inside the OpenSSH process that signs your logins, so only install a copy you trust. The
+  code is short and has no third-party packages: see [`src`](src).
+- It never sees your private key, which stays on the security key. Windows asks for the PIN if one is
+  needed.
+- Keep the DLL in a folder that other users of the PC can't write to, so they can't replace it. Folders
+  created directly under `C:\` are usually not safe in this way.
+- The DLL isn't code-signed, so some PCs may block or flag it.
+
+## How it works
+
+OpenSSH can load a security key provider, a DLL with the functions in
+[`sk-api.h`](https://github.com/openssh/openssh-portable/blob/master/sk-api.h). This one passes the
+signing request to Windows' own
+[`webauthn.dll`](https://github.com/microsoft/webauthn/blob/master/webauthn.h) with the hint
+`security-key`. OpenSSH's built-in provider doesn't send a hint, which is why Windows asks.
+
+To see the difference yourself, run `dotnet run tools/chooser-probe.cs`. It shows the Windows dialog for
+several kinds of request, creates no keys and signs nothing real.
+
+If OpenSSH starts sending the hint itself, you won't need this project. The problem is tracked in
+[Win32-OpenSSH #2160](https://github.com/PowerShell/Win32-OpenSSH/issues/2160).
+
+## Alternative
+
+If you also want to skip the question in browsers and other apps, try
+[AuthenticatorChooser](https://github.com/Aldaviva/AuthenticatorChooser). It runs in the background and
+selects "Security key" for you.
+
+## License
+
+[MIT](LICENSE)
