@@ -10,22 +10,22 @@ You still touch the key for every login. The DLL only removes the extra question
 
 ## Requirements
 
-- 64-bit Windows 11 with version 8 or later of the Windows WebAuthn API. On older versions the DLL still
-  signs, but Windows keeps asking. `dotnet run tools/chooser-probe.cs -- --version` shows yours.
+- x64 Windows 11 with version 8 or later of the Windows WebAuthn API. On older versions the DLL still
+  signs, but Windows keeps asking. To see yours, run `tools\build.cmd` and then
+  `tools\bin\chooser-probe.exe --version`.
 - OpenSSH for Windows 9.5 or later. Check with `ssh -V`.
 - An existing `ed25519-sk` or `ecdsa-sk` SSH key.
 
 It has been tested on x64 Windows 11 with an `ed25519-sk` key on a YubiKey. `ecdsa-sk` keys, keys created
-with `verify-required`, ARM64 and Windows 10 are untested.
+with `verify-required` and Windows 10 are untested. The build script doesn't support ARM64.
 
 ## Build
 
-There are no prebuilt downloads yet. You need the
-[.NET 10 SDK](https://dotnet.microsoft.com/download) or later, and Visual Studio or its Build Tools with
-the "Desktop development with C++" workload. In PowerShell:
+There are no prebuilt downloads yet. You need Visual Studio or its Build Tools with the "Desktop
+development with C++" workload. In PowerShell:
 
 ```powershell
-dotnet publish src -c Release -r win-x64
+src\build.cmd
 ```
 
 ## Install
@@ -34,7 +34,7 @@ dotnet publish src -c Release -r win-x64
    PowerShell, from the repository folder:
 
    ```powershell
-   Copy-Item src\bin\Release\net10.0\win-x64\publish\SecurityKeyHint.dll $HOME\.ssh
+   Copy-Item src\bin\SecurityKeyHint.dll $HOME\.ssh
    ```
 
 2. Try it once, without changing your configuration:
@@ -99,7 +99,8 @@ The DLL also works with `ssh` in WSL. Install it on Windows as described above, 
 ## Security
 
 - The DLL runs inside the OpenSSH process that signs your logins, so only install a copy you trust. The
-  code is short and has no third-party packages: see [`src`](src).
+  code is short and uses no third-party libraries, only header files from OpenSSH and Microsoft: see
+  [`src`](src).
 - It never sees your private key, which stays on the security key. Windows asks for the PIN if one is
   needed.
 - Keep the DLL in a folder that other users of the PC can't write to, so they can't replace it. Folders
@@ -114,8 +115,8 @@ signing request to Windows' own
 [`webauthn.dll`](https://github.com/microsoft/webauthn/blob/master/webauthn.h) with the hint
 `security-key`. OpenSSH's built-in provider doesn't send a hint, which is why Windows asks.
 
-To see the difference yourself, run `dotnet run tools/chooser-probe.cs`. It shows the Windows dialog for
-several kinds of request, creates no keys and signs nothing real.
+To see the difference yourself, run `tools\build.cmd` and then `tools\bin\chooser-probe.exe`. It
+shows the Windows dialog for several kinds of request, creates no keys and signs nothing real.
 
 If OpenSSH starts sending the hint itself, you won't need this project. The problem is tracked in
 [Win32-OpenSSH #2160](https://github.com/PowerShell/Win32-OpenSSH/issues/2160).
