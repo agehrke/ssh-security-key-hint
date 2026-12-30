@@ -56,6 +56,23 @@ dotnet publish src -c Release -r win-x64
 To update, build again and copy the new DLL over the old one. To uninstall, remove the line from your
 configuration and delete the DLL.
 
+## Use it from WSL
+
+The DLL also works with `ssh` in WSL. Install it on Windows as described above, then set `SSH_SK_HELPER` as described in [YubiKey docs on SSH and FIDO2 in WSL2](https://developers.yubico.com/SSH/Securing_SSH_and_git_with_FIDO2_on_WSL2.html):
+
+1. Make WSL use the security key helper from Windows, for example in `~/.bashrc`:
+
+   ```bash
+   export SSH_SK_HELPER=/mnt/c/Windows/System32/OpenSSH/ssh-sk-helper.exe
+   ```
+
+2. Add the DLL to `~/.ssh/config` in WSL. Use its Windows path, because the helper is a Windows program:
+
+   ```
+   Host *
+       SecurityKeyProvider "C:/Users/you/.ssh/SecurityKeyHint.dll"
+   ```
+
 ## If Windows still asks
 
 - **The key is loaded in Windows' `ssh-agent`.** The agent ignores this setting. Remove the key with
@@ -109,6 +126,3 @@ If you also want to skip the question in browsers and other apps, try
 [AuthenticatorChooser](https://github.com/Aldaviva/AuthenticatorChooser). It runs in the background and
 selects "Security key" for you.
 
-## License
-
-[MIT](LICENSE)
