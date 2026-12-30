@@ -19,23 +19,41 @@ You still touch the key for every login. The DLL only removes the extra question
 It has been tested on x64 Windows 11 with an `ed25519-sk` key on a YubiKey. `ecdsa-sk` keys, keys created
 with `verify-required` and Windows 10 are untested. The build script doesn't support ARM64.
 
-## Build
+## Download or build
 
-There are no prebuilt downloads yet. You need Visual Studio or its Build Tools with the "Desktop
-development with C++" workload. In PowerShell:
+Download `SecurityKeyHint.dll` from the
+[latest release](https://github.com/agehrke/ssh-security-key-hint/releases/latest). To check the
+download, compare this with the hash in `SecurityKeyHint.dll.sha256`:
+
+```powershell
+Get-FileHash $HOME\Downloads\SecurityKeyHint.dll
+```
+
+To verify that it was built by GitHub from this repository, use the [GitHub CLI](https://cli.github.com):
+
+```powershell
+gh attestation verify $HOME\Downloads\SecurityKeyHint.dll --repo agehrke/ssh-security-key-hint
+```
+
+To build it yourself instead, you need Visual Studio or its Build Tools with the "Desktop development with
+C++" workload. In PowerShell, from the repository folder:
 
 ```powershell
 src\build.cmd
 ```
 
+This creates `src\bin\SecurityKeyHint.dll`.
+
 ## Install
 
 1. Copy the DLL to a folder that other users of the PC can't write to, such as your `.ssh` folder. In
-   PowerShell, from the repository folder:
+   PowerShell, if you downloaded it:
 
    ```powershell
-   Copy-Item src\bin\SecurityKeyHint.dll $HOME\.ssh
+   Copy-Item $HOME\Downloads\SecurityKeyHint.dll $HOME\.ssh
    ```
+
+   If you built it, copy `src\bin\SecurityKeyHint.dll` instead.
 
 2. Try it once, without changing your configuration:
 
@@ -53,8 +71,8 @@ src\build.cmd
    Use a full path, because OpenSSH doesn't expand `~` here. To use the DLL for some servers only, put
    the line under their `Host` block instead.
 
-To update, build again and copy the new DLL over the old one. To uninstall, remove the line from your
-configuration and delete the DLL.
+To update, download or build the new version and copy it over the old one. To uninstall, remove the
+line from your configuration and delete the DLL.
 
 ## Use it from WSL
 
