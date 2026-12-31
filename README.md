@@ -16,6 +16,8 @@ You still touch the key for every login. The DLL only removes the extra question
 - OpenSSH for Windows 9.5 or later. Check with `ssh -V`.
 - An existing `ed25519-sk` or `ecdsa-sk` SSH key.
 
+You don't need to install the Visual C++ Redistributable.
+
 It has been tested on x64 Windows 11 with an `ed25519-sk` key on a YubiKey. `ecdsa-sk` keys, keys created
 with `verify-required` and Windows 10 are untested. The build script doesn't support ARM64.
 
@@ -119,6 +121,8 @@ The DLL also works with `ssh` in WSL. Install it on Windows as described above, 
 - The DLL runs inside the OpenSSH process that signs your logins, so only install a copy you trust. The
   code is short and uses no third-party libraries, only header files from OpenSSH and Microsoft: see
   [`src`](src).
+- The DLL uses the C runtime that comes with Windows (the Universal CRT), so Windows Update keeps that
+  part patched. A small part of Microsoft's compiler runtime is built into the DLL.
 - It never sees your private key, which stays on the security key. Windows asks for the PIN if one is
   needed.
 - Keep the DLL in a folder that other users of the PC can't write to, so they can't replace it. Folders

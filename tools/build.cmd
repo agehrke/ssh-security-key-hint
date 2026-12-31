@@ -17,7 +17,9 @@ call "%vs%\VC\Auxiliary\Build\vcvarsall.bat" x64 >nul || exit /b 1
 if not exist bin mkdir bin
 if not exist obj mkdir obj
 
-rem /MT links the C runtime into the program. webauthn.h comes from ..\src.
+rem Hybrid CRT: /MT links the compiler's runtime (vcruntime) into the program, so nobody needs the
+rem Visual C++ Redistributable. The Universal CRT comes from Windows, which keeps it updated.
+rem webauthn.h comes from ..\src.
 rem DEPENDENTLOADFLAG 0x800 loads webauthn.dll only from System32.
 cl /nologo /std:c17 /O2 /MT /W4 /WX /guard:cf /I..\src chooser-probe.c /Fo:obj\ /Fe:bin\chooser-probe.exe ^
-    /link /guard:cf /CETCOMPAT /DEPENDENTLOADFLAG:0x800 webauthn.lib user32.lib bcrypt.lib
+    /link /NODEFAULTLIB:libucrt.lib /DEFAULTLIB:ucrt.lib /guard:cf /CETCOMPAT /DEPENDENTLOADFLAG:0x800 webauthn.lib user32.lib bcrypt.lib
